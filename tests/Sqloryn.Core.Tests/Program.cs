@@ -671,7 +671,7 @@ var (p2, pend2) = await DocumentLifecycle.BeginOpenAsync(
     _ => Task.FromResult(true));
 Check(p2 && pend2 is not null, "open-discard-pending-2");
 var versionBeforeFail = openDoc.Version;
-var failRead = ScriptDocument.ReadFileTextAsync("/tmp/sqloryn-missing-open-file.sql");
+var failRead = ScriptDocument.ReadFileTextAsync(Path.Combine(Path.GetTempPath(), "sqloryn-missing-open-file.sql"));
 openDoc.SetText("intervening-edit-during-failed-open");
 try
 {
@@ -763,8 +763,10 @@ catch (IOException)
     Pass("save-io-failure");
 }
 
+var saveTmp = Path.Combine(Path.GetTempPath(), "sqloryn-core-test-save");
+Directory.CreateDirectory(saveTmp);
 await saveDoc.SaveAsync(
-    "/tmp/sqloryn-core-test-save.sql",
+    Path.Combine(saveTmp, "sqloryn-core-test-save.sql"),
     betweenCaptureAndWrite: () =>
     {
         saveDoc.SetText("v3-during-save");

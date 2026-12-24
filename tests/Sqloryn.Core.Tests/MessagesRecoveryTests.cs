@@ -205,11 +205,18 @@ static class MessagesRecoveryTests
         var dir = Directory.CreateTempSubdirectory("sqloryn-history");
         try
         {
-            var store = new ExecutionHistoryStore(dir.FullName);
+            var store = new ExecutionHistoryStore(dir.FullName)
+            {
+                // Fixed Nov 2026 test dates must not expire under the default 30-day retention.
+                RetentionDays = AppSettings.MaxPrivateDataRetentionDays
+            };
             Check(store.Read().Count == 0, "history-missing-file-is-empty");
             store.Append(entry);
             store.Append(unmeasured);
-            var read = new ExecutionHistoryStore(dir.FullName).Read();
+            var read = new ExecutionHistoryStore(dir.FullName)
+            {
+                RetentionDays = AppSettings.MaxPrivateDataRetentionDays
+            }.Read();
             Check(read.Count == 2 && read[0].Sql == unmeasured.Sql && read[1].Outcome == "Failed", "history-round-trip-newest-first");
             var file = File.ReadAllText(store.FilePath);
             Check(!file.Contains("hunter2", StringComparison.Ordinal) && !file.Contains(sentinel, StringComparison.Ordinal), "history-file-has-no-secrets-or-rows");
